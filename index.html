@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UKG Banyan Star Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f1e8; --card:#fffdf8; --ink:#1d2b36; --muted:#6b7680; --line:#e8e1d3;
+    --teal:#0f5c55; --teal-2:#137a70; --teal-soft:#e2f1ee;
+    --gold:#f2a516; --gold-soft:#fdf1d6;
+    --red:#d9534f; --red-soft:#fbe7e6; --amber:#e8930c; --amber-soft:#fdf0da; --green:#1f9d63; --green-soft:#e1f4ea;
+    --radius:18px; --shadow:0 1px 0 rgba(29,43,54,.04), 0 6px 18px -10px rgba(29,43,54,.25);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.4}
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;margin:0;line-height:1.15}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+  .muted{color:var(--muted)} .tiny{font-size:13px;color:var(--muted)} .center{text-align:center}
+
+  /* top bar */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 14px}
+  .eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+  .date{font-family:"Baloo 2";font-size:22px;font-weight:700}
+  .ghost{padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:14px;font-weight:700;background:var(--card)}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+  .card h3{font-size:20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .card h3 small{font-family:Nunito;font-size:13px;font-weight:700;color:var(--muted)}
+
+  /* hero */
+  .hero{background:linear-gradient(135deg,var(--teal) 0%,var(--teal-2) 100%);color:#fff;border:0;display:flex;gap:14px;align-items:center;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .avatar{width:56px;height:56px;border-radius:16px;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;font-size:22px;flex:none}
+  .hero h2{font-size:24px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{background:rgba(255,255,255,.16);padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+
+  /* questions */
+  .live{font-family:"Baloo 2";font-size:20px;color:var(--teal)} .live b{font-size:26px}
+  .q{padding:14px 0;border-top:1px dashed var(--line)} .q:first-of-type{border-top:0;padding-top:4px}
+  .q-top{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .q-icon{width:40px;height:40px;border-radius:12px;background:var(--gold-soft);display:grid;place-items:center;font-size:21px;flex:none}
+  .q-label{font-weight:800;font-size:17px} .q-hint{font-size:13px;color:var(--muted)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt{border:2px solid var(--line);border-radius:14px;padding:9px 4px;background:#fff;display:flex;flex-direction:column;align-items:center;transition:transform .08s,border-color .15s,background .15s;min-height:58px;justify-content:center}
+  .opt b{font-family:"Baloo 2";font-size:22px;line-height:1} .opt span{font-size:12px;font-weight:700;color:var(--muted)}
+  .opt:active{transform:scale(.96)}
+  .opt.v0.sel{border-color:var(--red);background:var(--red-soft)} .opt.v0.sel b{color:var(--red)}
+  .opt.v5.sel{border-color:var(--amber);background:var(--amber-soft)} .opt.v5.sel b{color:var(--amber)}
+  .opt.v10.sel{border-color:var(--green);background:var(--green-soft)} .opt.v10.sel b{color:var(--green)}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 18px;border-radius:16px;font-weight:800;font-size:17px;text-decoration:none}
+  .btn.primary{background:var(--teal);color:#fff;box-shadow:0 8px 18px -10px var(--teal)}
+  .btn.primary:disabled{background:#c9d3d1;box-shadow:none;cursor:not-allowed}
+  .btn.wa{background:#25d366;color:#08331b}
+  .btn.light{background:var(--teal-soft);color:var(--teal)}
+  .mt{margin-top:14px}
+
+  /* submitted */
+  .done{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .pill-ok{background:var(--green-soft);color:var(--green);font-weight:800;padding:6px 12px;border-radius:999px;font-size:14px}
+  .big{font-family:"Baloo 2";font-size:40px;font-weight:800;line-height:1} .big small{font-size:18px;color:var(--muted)}
+  .ans{list-style:none;margin:0;padding:0}
+  .ans li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line);font-weight:700}
+  .ans li:first-child{border-top:0}
+  .ans .v{margin-left:auto;min-width:44px;text-align:center;border-radius:10px;padding:3px 8px;font-family:"Baloo 2";font-size:17px}
+  .v-0{background:var(--red-soft);color:var(--red)} .v-5{background:var(--amber-soft);color:var(--amber)} .v-10{background:var(--green-soft);color:var(--green)}
+  .note{background:var(--gold-soft);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .rest{text-align:center;padding:10px 0} .rest .e{font-size:44px}
+
+  /* tabs */
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#efe9dc;border-radius:12px;padding:4px;margin-bottom:16px}
+  .tab{padding:8px 2px;border-radius:9px;font-size:13px;font-weight:800;color:var(--muted)}
+  .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+  .vbox{border-radius:16px;padding:12px;text-align:center}
+  .vbox small{display:block;font-size:13px;font-weight:800;opacity:.85}
+  .vbox b{font-family:"Baloo 2";font-size:34px;line-height:1.1}
+  .vbox.me{background:var(--teal);color:#fff} .vbox.avg{background:#efe9dc}
+  .vsx{font-family:"Baloo 2";font-weight:800;color:var(--muted)}
+  .vline{margin:14px 0 0;font-size:15px}
+  /* podium */
+  .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin-bottom:14px}
+  .pl{text-align:center}
+  .pl .medal{font-size:26px}
+  .pl .nm{font-weight:800;font-size:14px;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.5em;display:flex;align-items:flex-end;justify-content:center}
+  .pl .blk{border-radius:12px 12px 6px 6px;background:var(--teal-soft);color:var(--teal);font-family:"Baloo 2";font-weight:800;font-size:20px;display:grid;place-items:center}
+  .pl.p1 .blk{height:86px;background:var(--gold-soft);color:#a46a00} .pl.p2 .blk{height:64px} .pl.p3 .blk{height:50px}
+  .pl.me .blk{outline:3px solid var(--gold);outline-offset:-3px}
+  .pl.me .nm::after{content:" ★";color:var(--gold)}
+  .pl.empty{opacity:.35}
+
+  .merow{display:flex;align-items:center;gap:12px;background:var(--teal);color:#fff;border-radius:16px;padding:12px 14px}
+  .merow .rk{font-family:"Baloo 2";font-size:30px;font-weight:800;line-height:1}
+  .merow .pts{margin-left:auto;text-align:right;font-family:"Baloo 2";font-size:24px;font-weight:800;line-height:1}
+  .merow small{display:block;font-family:Nunito;font-size:12px;font-weight:700;opacity:.8}
+  .bars{margin-top:14px;display:grid;gap:9px}
+  .bar{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+  .bar .tr{height:10px;border-radius:99px;background:#efe9dc;overflow:hidden}
+  .bar .fl{height:100%;border-radius:99px;background:var(--teal)}
+  .bar.avg .fl{background:#9aa7ae} .bar.top .fl{background:var(--gold)}
+  .bar .n{text-align:right;font-family:"Baloo 2";font-size:15px}
+
+  /* history */
+  .hist{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;align-items:end;height:120px}
+  .hb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+  .hb .col{width:100%;border-radius:7px 7px 4px 4px;background:var(--teal-2);min-height:4px}
+  .hb .col.full{background:var(--gold)} .hb .col.miss{background:repeating-linear-gradient(45deg,#e6dfd0 0 4px,#f2ecdf 4px 8px);height:20px}
+  .hb .lb{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.1;text-align:center}
+  .hb .vv{font-size:11px;font-weight:800}
+
+  /* badges */
+  .bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bdg{border-radius:14px;padding:12px 6px 10px;text-align:center;background:#f3efe6;border:1.5px solid transparent}
+  .bdg .bi{font-size:30px;filter:grayscale(1);opacity:.35}
+  .bdg .bn{font-weight:800;font-size:12.5px;margin-top:4px;color:var(--muted)}
+  .bdg .bd{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.25}
+  .bdg.on{background:var(--gold-soft);border-color:#f6d78f}
+  .bdg.on .bi{filter:none;opacity:1} .bdg.on .bn{color:var(--ink)}
+
+  /* login */
+  .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;max-width:420px;margin:0 auto}
+  .logo{width:84px;height:84px;border-radius:26px;background:var(--teal);display:grid;place-items:center;font-size:44px;margin:0 auto 18px;box-shadow:0 14px 30px -14px var(--teal);transform:rotate(-6deg)}
+  .login h1{text-align:center;font-size:30px} .login .sub{text-align:center;color:var(--muted);margin:4px 0 26px}
+  .login label{font-weight:800;display:block;margin-bottom:8px}
+  .pin{width:100%;font-family:"Baloo 2";font-size:34px;letter-spacing:.35em;text-align:center;padding:12px;border-radius:16px;border:2px solid var(--line);background:#fff;outline:none;margin-bottom:14px}
+  .pin:focus{border-color:var(--teal)}
+  .err{color:var(--red);font-weight:700;min-height:22px;margin:10px 0 0;text-align:center;font-size:14px}
+  .demo{margin-top:22px;background:var(--gold-soft);border-radius:14px;padding:12px 14px;font-size:13.5px}
+  .demo button{font-weight:800;color:var(--teal);text-decoration:underline;padding:2px}
+
+  /* admin */
+  .prog{height:12px;background:#efe9dc;border-radius:99px;overflow:hidden;margin:8px 0 12px}
+  .prog i{display:block;height:100%;background:var(--green);border-radius:99px}
+  .names{display:flex;flex-wrap:wrap;gap:6px}
+  .names span{background:var(--red-soft);color:#9a2f2c;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+  .warn{background:var(--red-soft);border-color:#f3c5c3}
+  .warn li{margin:4px 0;font-size:14px;font-weight:700;color:#8a2a27}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
+  td.r{font-family:"Baloo 2";font-weight:800;width:38px} td.p{text-align:right;font-weight:800}
+  tr.g1 td.r{color:#c58a00}
+
+  /* overlays */
+  .shade{position:fixed;inset:0;background:rgba(20,30,38,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .shade.on{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease}
+  .sheet h3{font-size:22px;margin-bottom:6px}
+  .row2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:16px}
+  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .loading{position:fixed;inset:0;display:none;place-items:center;background:rgba(245,241,232,.7);z-index:30}
+  .loading.on{display:grid}
+  .spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--teal-soft);border-top-color:var(--teal);animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;transition:transform .3s;z-index:40;white-space:nowrap}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  .burst{position:fixed;pointer-events:none;font-size:26px;z-index:35;animation:fly 1.3s ease-out forwards}
+  @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+  footer{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="shade" id="shade"><div class="sheet" id="sheet"></div></div>
+<div class="loading" id="loading"><div class="spin"></div></div>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<!--MOCK-->
+<script>
+var S = { pin: '', data: null, period: 'week', answers: {}, className: 'UKG Banyan' };
+var $ = function (id) { return document.getElementById(id); };
+var app = $('app');
+var LABELS = ['Not done', 'Partly', 'Done'];
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (window.MOCK) {
+    return new Promise(function (res, rej) {
+      setTimeout(function () { try { res(window.MOCK[fn].apply(null, args)); } catch (e) { rej(e); } }, 280);
+    });
+  }
+  if (!window.API_URL) return Promise.reject(new Error('The website is not connected to the Sheet yet. Add the Apps Script link in config.js.'));
+  // Plain-text body keeps this a "simple" request, so Google's server answers without a CORS preflight.
+  return fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
+    .then(function (r) { return r.json(); })
+    .catch(function () { throw new Error('Could not reach the server. Check your internet and try again.'); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+}
+function busy(on) { $('loading').classList.toggle('on', !!on); }
+function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 2600); }
+function msg(e) { return (e && e.message ? e.message : String(e)).replace(/^Error:\s*/, '').replace(/^Exception:\s*/, ''); }
+function d(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function longDate(s) { return d(s).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }); }
+function shortDay(s) { var x = d(s); return x.toLocaleDateString('en-IN', { weekday: 'short' }).slice(0, 2) + '<br>' + x.getDate(); }
+function initials(n) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
+function closeSheet() { $('shade').classList.remove('on'); }
+$('shade').addEventListener('click', function (e) { if (e.target.id === 'shade') closeSheet(); });
+
+/* ---------------- login ---------------- */
+function renderLogin(err) {
+  S.data = null; S.pin = ''; S.answers = {};
+  app.innerHTML =
+    '<div class="login">' +
+      '<div class="logo">⭐</div>' +
+      '<h1>' + esc(S.className) + '</h1>' +
+      '<p class="sub">Daily check-in for parents</p>' +
+      '<form id="lf" autocomplete="off">' +
+        '<label for="pin">Enter your child\'s PIN</label>' +
+        '<input id="pin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="DDMM">' +
+        '<button class="btn primary" type="submit">Continue</button>' +
+        '<p class="err">' + esc(err || '') + '</p>' +
+      '</form>' +
+      '<p class="tiny center">The PIN is your child\'s birthday as day + month.<br>Example: 15 March → <b>1503</b></p>' +
+      (window.MOCK_HINT ? '<div class="demo">' + window.MOCK_HINT + '</div>' : '') +
+    '</div>';
+  $('lf').addEventListener('submit', function (e) { e.preventDefault(); login($('pin').value); });
+  app.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { $('pin').value = b.dataset.demo; login(b.dataset.demo); }; });
+}
+
+function login(pin) {
+  pin = String(pin || '').trim();
+  if (!pin) return renderLogin('Please enter the PIN.');
+  busy(true);
+  call('apiLogin', pin).then(function (data) {
+    busy(false); S.pin = pin; S.data = data; S.answers = {};
+    render(); window.scrollTo(0, 0);
+  }).catch(function (e) { busy(false); renderLogin(msg(e)); $('pin').value = pin; });
+}
+
+function render() { if (S.data.role === 'admin') renderAdmin(); else renderParent(); }
+
+/* ---------------- parent ---------------- */
+function renderParent() {
+  var D = S.data;
+  var earned = D.badges.filter(function (b) { return b.earned; }).length;
+  app.innerHTML =
+    '<div class="wrap">' +
+      '<div class="top"><div><div class="eyebrow">' + esc(D.className) + '</div><div class="date">' + longDate(D.today) + '</div></div>' +
+      '<button class="ghost" id="out">Switch child</button></div>' +
+      '<section class="card hero"><div class="avatar">' + esc(initials(D.student.name)) + '</div><div>' +
+        '<h2>' + esc(D.student.name) + '</h2><div class="chips">' +
+        '<span class="chip">🔥 ' + D.streak + '-day streak</span><span class="chip">⭐ ' + D.totalPoints.toLocaleString('en-IN') + ' pts</span>' +
+        '<span class="chip">🏅 ' + earned + ' badges</span></div></div></section>' +
+      '<section class="card" id="today">' + todayHtml() + '</section>' +
+      '<section class="card"><h3>Compared with the class</h3>' + tabsHtml() + '<div id="board">' + boardHtml() + '</div></section>' +
+      '<section class="card"><h3>Last 10 school days <small>best streak ' + D.bestStreak + '</small></h3>' + histHtml() + '</section>' +
+      '<section class="card"><h3>Badges <small>' + earned + ' / ' + D.badges.length + '</small></h3><div class="bgrid">' + D.badges.map(badgeHtml).join('') + '</div></section>' +
+      '<footer>One check-in per school day · 10 points per question · 50 max</footer>' +
+    '</div>';
+  $('out').onclick = function () { renderLogin(); };
+  bindTabs(function () { $('board').innerHTML = boardHtml(); });
+  bindForm();
+}
+
+function todayHtml() {
+  var D = S.data;
+  if (D.todayEntry) {
+    var e = D.todayEntry;
+    var wa = D.teacherWhatsApp
+      ? '<a class="btn wa mt" target="_blank" rel="noopener" href="https://wa.me/' + D.teacherWhatsApp + '?text=' +
+        encodeURIComponent('Hello Ma\'am, I need to correct today\'s check-in (' + longDate(D.today) + ') for ' + D.student.name + '.') +
+        '">💬 Message the teacher</a>' : '';
+    return '<div class="done"><div><span class="pill-ok">✓ Submitted today</span></div><div class="big">' + e.total + '<small>/50</small></div></div>' +
+      '<ul class="ans">' + D.questions.map(function (q) {
+        return '<li><span>' + q.icon + '</span>' + esc(q.label) + '<span class="v v-' + e[q.key] + '">' + e[q.key] + '</span></li>';
+      }).join('') + '</ul>' +
+      '<div class="note">Entered something wrong? Check-ins can\'t be changed here. Please message the teacher and she\'ll fix it.</div>' + wa;
+  }
+  if (!D.isSchoolDay) {
+    return '<div class="rest"><div class="e">🌴</div><h3 style="justify-content:center">No check-in today</h3>' +
+      '<p class="muted">It\'s a holiday or weekend. See you on the next school day!</p></div>';
+  }
+  return '<h3>Today\'s check-in <span class="live"><b id="lt">0</b>/50</span></h3>' +
+    D.questions.map(function (q) {
+      return '<div class="q" data-k="' + q.key + '"><div class="q-top"><span class="q-icon">' + q.icon + '</span><div>' +
+        '<div class="q-label">' + esc(q.label) + '</div><div class="q-hint">' + esc(q.hint) + '</div></div></div>' +
+        '<div class="seg">' + [0, 5, 10].map(function (v, i) {
+          return '<button type="button" class="opt v' + v + '" data-v="' + v + '"><b>' + v + '</b><span>' + LABELS[i] + '</span></button>';
+        }).join('') + '</div></div>';
+    }).join('') +
+    '<button class="btn primary mt" id="sb" disabled>Answer all 5 to submit</button>' +
+    '<p class="tiny center" style="margin:10px 0 0">You can submit once per school day.</p>';
+}
+
+function bindForm() {
+  var form = $('today'); if (!$('sb')) return;
+  form.querySelectorAll('.q').forEach(function (q) {
+    q.querySelectorAll('.opt').forEach(function (b) {
+      b.onclick = function () {
+        q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('sel'); });
+        b.classList.add('sel'); S.answers[q.dataset.k] = +b.dataset.v; updateForm();
+      };
+    });
+  });
+  $('sb').onclick = confirmSubmit;
+}
+function updateForm() {
+  var keys = S.data.questions.map(function (q) { return q.key; });
+  var n = keys.filter(function (k) { return S.answers[k] != null; }).length;
+  var tot = keys.reduce(function (a, k) { return a + (S.answers[k] || 0); }, 0);
+  $('lt').textContent = tot;
+  $('sb').disabled = n < keys.length;
+  $('sb').textContent = n < keys.length ? 'Answer all 5 to submit (' + n + '/5)' : 'Submit · ' + tot + ' points';
+}
+function confirmSubmit() {
+  var D = S.data;
+  var tot = D.questions.reduce(function (a, q) { return a + S.answers[q.key]; }, 0);
+  $('sheet').innerHTML = '<h3>Submit for ' + esc(D.student.name.split(' ')[0]) + '?</h3>' +
+    '<p class="muted" style="margin:0">' + tot + ' / 50 points for ' + longDate(D.today) + '. After submitting, it can\'t be changed except by the teacher.</p>' +
+    '<div class="row2"><button class="btn light" id="cn">Go back</button><button class="btn primary" id="ok">Yes, submit</button></div>';
+  $('shade').classList.add('on');
+  $('cn').onclick = closeSheet;
+  $('ok').onclick = function () {
+    closeSheet(); busy(true);
+    call('apiSubmit', S.pin, S.answers).then(function (data) {
+      busy(false); S.data = data; S.answers = {}; render();
+      toast('Saved! +' + data.todayEntry.total + ' points 🎉'); burst();
+    }).catch(function (e) { busy(false); toast(msg(e)); });
+  };
+}
+function burst() {
+  var ems = ['⭐', '🎉', '✨', '🌟'];
+  for (var i = 0; i < 18; i++) {
+    var s = document.createElement('div'); s.className = 'burst'; s.textContent = ems[i % ems.length];
+    s.style.left = '50%'; s.style.top = '35%';
+    s.style.setProperty('--x', (Math.random() * 300 - 150) + 'px');
+    s.style.setProperty('--y', (Math.random() * 260 - 200) + 'px');
+    s.style.setProperty('--r', (Math.random() * 360) + 'deg');
+    document.body.appendChild(s); setTimeout(function (el) { el.remove(); }.bind(null, s), 1400);
+  }
+}
+
+function tabsHtml() {
+  var t = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['all', 'All']];
+  return '<div class="tabs">' + t.map(function (x) { return '<button class="tab' + (S.period === x[0] ? ' on' : '') + '" data-p="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+}
+function bindTabs(after) {
+  app.querySelectorAll('.tab').forEach(function (b) {
+    b.onclick = function () {
+      S.period = b.dataset.p;
+      app.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      after();
+    };
+  });
+}
+
+function boardHtml() {
+  var D = S.data, b = D.boards[S.period];
+  if (!b.maxPossible) return '<p class="muted center">No school days in this period yet.</p>';
+  var first = esc(D.student.name.split(' ')[0]);
+  var diff = Math.round((b.me - b.avg) * 10) / 10;
+  var line = diff > 0 ? first + ' is <b>' + diff + ' points above</b> the class average 🌟'
+    : diff < 0 ? first + ' is <b>' + Math.abs(diff) + ' points below</b> the class average. A few full-mark days will close the gap!'
+    : first + ' is right at the class average.';
+  var scale = Math.max(b.maxPossible, 1);
+  var bar = function (cls, label, v) { return '<div class="bar ' + cls + '"><span>' + label + '</span><div class="tr"><div class="fl" style="width:' + Math.min(100, v / scale * 100) + '%"></div></div><span class="n">' + v + '</span></div>'; };
+  return '<div class="vs"><div class="vbox me"><small>' + first + '</small><b>' + b.me + '</b></div><div class="vsx">vs</div><div class="vbox avg"><small>Class average</small><b>' + b.avg + '</b></div></div>' +
+    '<p class="vline">' + line + '</p>' +
+    '<div class="bars">' + bar('me', first, b.me) + bar('avg', 'Class average', b.avg) + '</div>' +
+    '<p class="tiny" style="margin:10px 0 0">Out of ' + b.maxPossible + ' possible points ' + b.label.toLowerCase() + '. The class average counts only children who have a check-in in this period.</p>';
+}
+
+function histHtml() {
+  var h = S.data.history;
+  if (!h.length) return '<p class="muted">No school days yet.</p>';
+  return '<div class="hist">' + h.map(function (x) {
+    var col = x.total == null ? '<div class="col miss"></div>'
+      : '<div class="col' + (x.total === 50 ? ' full' : '') + '" style="height:' + Math.max(4, x.total / 50 * 78) + 'px"></div>';
+    return '<div class="hb"><span class="vv">' + (x.total == null ? '–' : x.total) + '</span>' + col + '<span class="lb">' + shortDay(x.date) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+function badgeHtml(b) {
+  return '<div class="bdg' + (b.earned ? ' on' : '') + '"><div class="bi">' + b.icon + '</div><div class="bn">' + esc(b.name) + '</div>' +
+    '<div class="bd">' + esc(b.earned ? b.desc : (b.progress ? b.progress + ' · ' : '') + b.desc) + '</div></div>';
+}
+
+/* ---------------- admin ---------------- */
+function renderAdmin() {
+  var D = S.data;
+  var pct = D.total ? Math.round(D.submitted / D.total * 100) : 0;
+  app.innerHTML =
+    '<div class="wrap">' +
+      '<div class="top"><div><div class="eyebrow">Teacher view · ' + esc(D.className) + '</div><div class="date">' + longDate(D.today) + '</div></div>' +
+      '<button class="ghost" id="out">Log out</button></div>' +
+      (D.warnings.length ? '<section class="card warn"><h3>⚠️ Fix in the Sheet</h3><ul style="margin:0;padding-left:18px">' + D.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></section>' : '') +
+      '<section class="card"><h3>Today <small>' + (D.isSchoolDay ? 'school day' : 'no school') + '</small></h3>' +
+        '<div class="big">' + D.submitted + '<small> / ' + D.total + ' submitted</small></div><div class="prog"><i style="width:' + pct + '%"></i></div>' +
+        (D.isSchoolDay ? (D.missing.length ? '<p class="tiny" style="margin:0 0 8px">Still waiting for:</p><div class="names">' + D.missing.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>'
+          : '<p style="margin:0;font-weight:800;color:var(--green)">Everyone has submitted 🎉</p>') : '') +
+      '</section>' +
+      '<section class="card"><h3>Full ranking</h3>' + tabsHtml() + '<div id="board">' + adminBoard() + '</div></section>' +
+      '<section class="card"><h3>Fixing an entry</h3><p class="muted" style="margin:0">Open the Google Sheet → <b>Responses</b> tab and change the numbers in that row (or delete the row so the parent can submit again today). Totals and rankings update automatically.</p></section>' +
+    '</div>';
+  $('out').onclick = function () { renderLogin(); };
+  bindTabs(function () { $('board').innerHTML = adminBoard(); });
+}
+function adminBoard() {
+  var b = S.data.boards[S.period];
+  return '<p class="tiny" style="margin:-6px 0 8px">Class average <b>' + b.avg + '</b> (' + b.submittedCount + ' of ' + b.count + ' with check-ins) · max possible ' + b.maxPossible + '</p>' +
+    '<table><tr><th>#</th><th>Student</th><th>🔥</th><th style="text-align:right">Pts</th></tr>' +
+    b.rows.map(function (r) {
+      return '<tr class="g' + r.rank + '"><td class="r">' + r.rank + '</td><td>' + esc(r.name) + '</td><td>' + r.streak + '</td><td class="p">' + r.score + '</td></tr>';
+    }).join('') + '</table>';
+}
+
+/* ---------------- start ---------------- */
+renderLogin();
+call('apiConfig').then(function (c) {
+  S.className = c.className;
+  if (!S.data) { var v = $('pin') ? $('pin').value : ''; renderLogin(); if (v) $('pin').value = v; }
+}).catch(function () {});
+</script>
+</body>
+</html>
